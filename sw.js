@@ -1,5 +1,5 @@
-// يخلي واجهة التطبيق تفتح فوراً حتى من غير نت؛ البيانات نفسها بتيجي من الشيت
-var V = 'fu-v9';
+// الواجهة: من النت الأول عشان أي تحديث يوصل على طول، ولو مفيش نت تفتح من المحفوظ
+var V = 'fu-v10';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
@@ -9,11 +9,10 @@ self.addEventListener('activate', function (e) {
 self.addEventListener('fetch', function (e) {
   var u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== 'GET') return;
-  // الواجهة: من الكاش فوراً، وتتحدث في الخلفية
   e.respondWith(caches.open(V).then(function (c) {
-    return c.match(e.request, { ignoreSearch: true }).then(function (hit) {
-      var net = fetch(e.request).then(function (r) { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(function () { return hit; });
-      return hit || net;
-    });
+    return fetch(e.request, { cache: 'no-cache' }).then(function (r) {
+      if (r.ok) c.put(e.request, r.clone());
+      return r;
+    }).catch(function () { return c.match(e.request, { ignoreSearch: true }); });
   }));
 });

@@ -502,7 +502,12 @@ function drawRep(){
 }
 
 init();
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').then(function(r){r.update()});
+  // أول ما نسخة جديدة تشتغل، الصفحة تتحدث لوحدها مرة واحدة
+  var hadCtl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',function(){ if(hadCtl&&!window._rl){window._rl=1;location.reload()} });
+}
 </script>
 </body>
 </html>
