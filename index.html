@@ -171,11 +171,30 @@ function state(code){
   s.noCall=s.open&&s.probAt&&!s.contacted&&(Date.now()-s.probAt>=3600000);
   return s;
 }
+// السجل: كل محاولة في سطر واحد ونتيجتها جنبها، والمكرر يتجمع (×2)
+function histLines(l){
+  var out=[];
+  l.forEach(function(a){
+    var last=out[out.length-1];
+    // نتيجة المكالمة تتكتب جنب الاتصال نفسه
+    if(a.action==='نتيجة اتصال'&&last&&last.action==='اتصال'&&last.girl===a.girl&&!last.out&&a.at-last.t<3*3600000){
+      last.out=a.result==='مبيردش'?'مردتش':(a.note||a.result); return;
+    }
+    var outTxt='';
+    if(a.action==='رسالة على الصفحة') outTxt=a.note==='ملقيتهاش على الصفحة'?'ملقيتهاش':a.note==='بعدين'?'لسه مش معروف':'بعتلها ✓';
+    else if(a.action==='واتساب للعميلة') outTxt='اتبعت ✓';
+    else if(a.action==='نتيجة اتصال') outTxt=a.result==='مبيردش'?'مردتش':(a.note||a.result);
+    var line={t:a.at,at:fmt(a.at),girl:a.girl,action:({'نتيجة اتصال':'اتصال','تسجيل نتيجة':'الرد','تسجيل مشكلة':'مشكلة من الشركة','رد في الجروب':'الرد · اتبعت للجروب ✓'})[a.action]||a.action,company:a.company,result:(a.action==='رسالة على الصفحة'||a.action==='واتساب للعميلة')?'':a.result,note:(a.note==='ملقيتهاش على الصفحة'||a.note==='بعدين')?'':a.note,out:outTxt,n:1};
+    if(last&&last.girl===line.girl&&last.action===line.action&&last.result===line.result&&last.company===line.company&&last.note===line.note&&last.out===line.out&&line.t-last.t<15*60000){last.n++;last.t=line.t;last.at=line.at;return}
+    out.push(line);
+  });
+  return out;
+}
 function pack(o){
   var s=state(o.code)||{}, l=BY[o.code]||[];
   var p={}; for(var k in o) p[k]=o[k];
   p.company=s.company||''; p.result=s.result||''; p.calls=s.calls||0; p.next=s.next||0; p.nextTxt=fmt(s.next); p.open=!!s.open; p.replyAt=s.replyAt||0; p.sent=!!s.sent; p.noCall=!!s.noCall; p.probAt=s.probAt||0; p.probBy=s.probBy||'';
-  p.history=l.slice(-6).reverse().map(function(a){return {at:fmt(a.at),girl:a.girl,action:a.action,company:a.company,result:a.result,note:a.note}});
+  p.history=histLines(l).slice(-6).reverse();
   return p;
 }
 function followups(){
@@ -286,7 +305,7 @@ function drawOrder(o){
   if(o.calls) chips+='<span class="p-tl">اتصلت '+o.calls+'</span>';
   if(o.nextTxt && o.open) chips+='<span class="p-gr">المتابعة: '+esc(o.nextTxt)+'</span>';
   var hist=o.history.length?'<div class="hist">'+o.history.map(function(x){
-      var t=[x.action,x.company,x.result].filter(Boolean).join(' ← ');
+      var t=[x.action+(x.n>1?' ×'+x.n:''),x.company,x.result,x.out].filter(Boolean).join(' ← ');
       return '<div><b>'+esc(x.at)+'</b> · '+esc(x.girl)+': '+esc(t)+(x.note?' · '+esc(x.note):'')+'</div>'}).join('')+'</div>':'';
   $('res').innerHTML='<section class="card">'+
     '<div class="row"><div class="nm">'+esc(o.name)+'</div><div class="amt">'+esc(o.amount)+' ج</div></div>'+
@@ -374,12 +393,14 @@ function askCall(code){
     '<div style="font-size:18px;font-weight:800">ردت على المكالمة؟</div>'+
     '<div class="sub" style="margin-bottom:12px">'+esc(o.code)+' · '+esc(o.name)+' · محاولة '+(p.calls||1)+'</div>'+
     '<div id="askBtns" class="grid2"><button class="btn b-tl" style="height:54px" onclick="askYes()">ردت</button><button class="btn" style="height:54px;background:#FDECEC;color:#B42318" onclick="askNo()">مردتش</button></div>'+
-    '<button class="btn b-ln" style="width:100%;height:40px;margin-top:10px;font-size:14px" onclick="closeAsk()">بعدين</button></div>';
+    '<button class="btn b-ln" style="width:100%;height:40px;margin-top:10px;font-size:14px" onclick="callLater()">بعدين</button></div>';
   d.addEventListener('click',function(e){if(e.target===d)closeAsk()});
   document.body.appendChild(d);
 }
 function closeAsk(){var d=$('ask'); if(d) d.remove()}
+function callLater(){record({code:CUR.code,action:'نتيجة اتصال',note:'بعدين'});closeAsk();if(TAB==='reg')drawOrder(pack(CUR))}
 function askYes(){
+  record({code:CUR.code,action:'نتيجة اتصال',note:'ردت'});
   closeAsk(); openOrder(CUR);
   setTimeout(function(){var r=$('resl'); if(r) r.scrollIntoView({behavior:'smooth',block:'center'})},200);
   toast('اختاري ردت قالت إيه');
@@ -436,8 +457,9 @@ function askPage(code){
     '<div class="sub">'+esc(o.code)+' · '+esc(o.name)+'</div>'+
     '<div class="grid2"><button class="btn b-tl" style="height:54px" onclick="pageDone(true)">بعتلها</button>'+
     '<button class="btn" style="height:54px;background:#FDECEC;color:#B42318" onclick="pageDone(false)">ملقيتهاش</button></div>'+
-    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">بعدين</button>');
+    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="pageLater()">بعدين</button>');
 }
+function pageLater(){record({code:CUR.code,action:'رسالة على الصفحة',note:'بعدين'});closeAsk();if(TAB==='reg')drawOrder(pack(CUR))}
 function pageDone(sent){
   var o=CUR;
   if(sent){
