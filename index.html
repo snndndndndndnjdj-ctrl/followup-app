@@ -221,13 +221,33 @@ function ago(ms){var h=Math.floor(ms/3600000);if(h>=24)return 'بقاله '+Math
 
 /* ---------- البداية ---------- */
 function init(){
-  if(!KEY){$('main').innerHTML='<div class="card"><div class="lbl">الزقي اللينك اللي اتبعتلك</div><input id="lk" style="height:48px;border:2px solid #0F766E;border-radius:12px;padding:0 12px;font-size:15px" placeholder="https://…?k=…"><button class="btn b-tl" style="height:48px" onclick="useLink()">دخول</button></div>';return}
+  if(!KEY){showLogin('');return}
   var c=null; try{c=JSON.parse(localStorage.getItem('fu_'+KEY)||'null')}catch(e){}
   if(c&&c.user) start(c); else $('main').innerHTML='<div class="loading">بيحمّل…</div>';
   run('getData').then(function(d){
     save_(d);
     if(!STARTED) start(d); else apply(d);
-  }).catch(function(e){ if(!STARTED) $('main').innerHTML='<div class="empty">'+esc(e.message||'اللينك مش شغال')+'</div>' });
+  }).catch(function(e){
+    if(e&&e.message&&e.message.indexOf('مش شغال')>-1){try{localStorage.removeItem('fu_key');localStorage.removeItem('fu_'+KEY)}catch(x){} KEY=''; STARTED=false; showLogin(''); return}
+    if(!STARTED) $('main').innerHTML='<div class="empty">'+esc(e.message||'حصل خطأ')+'</div>';
+  });
+}
+// كلمة السر: بتتكتب مرة واحدة وتفضل محفوظة على الموبايل
+function showLogin(err){
+  $('who').textContent=''; $('cnt').style.display='none'; $('nav').innerHTML='';
+  $('main').innerHTML='<div class="card" style="gap:12px"><div class="nm" style="font-size:16px">اكتبي كلمة السر بتاعتك</div>'+
+    '<div class="sub">مرة واحدة بس، وبعدها التطبيق هيفتح على طول</div>'+
+    '<input id="pw" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="height:52px;border:2px solid #0F766E;border-radius:12px;padding:0 14px;font-size:20px;letter-spacing:3px;text-align:center" onkeydown="if(event.key===\'Enter\')login()">'+
+    (err?'<div style="color:#B42318;font-size:14px;font-weight:700">'+esc(err)+'</div>':'')+
+    '<button class="btn b-tl" style="height:52px" onclick="login()">دخول</button></div>';
+}
+function login(){
+  var k=$('pw').value.trim().toLowerCase(); if(!k){toast('اكتبي كلمة السر');return}
+  KEY=k; $('main').innerHTML='<div class="loading">بيحمّل…</div>';
+  run('getData').then(function(d){
+    try{localStorage.setItem('fu_key',k)}catch(e){}
+    save_(d); start(d);
+  }).catch(function(){KEY='';showLogin('كلمة السر غلط، اتأكدي منها')});
 }
 function useLink(){
   var v=$('lk').value.trim(), m=v.match(/[?&]k=([^&#\s]+)/), k=m?m[1]:v;
@@ -246,7 +266,7 @@ function apply(d){
   DATA=d; setData(d.orders,d.atts); updCount();
   if(TAB==='fol')drawFol(); if(TAB==='rep')drawRep(); if(TAB==='done')drawDone();
 }
-function refreshAll(){run('getData').then(function(d){save_(d);apply(d)})}
+function refreshAll(){if(!KEY)return;run('getData').then(function(d){save_(d);apply(d)})}
 var FOL_COUNT=0;
 var DONE_COUNT=0;
 function updCount(){var f=followups(),l=f.late.length+f.nocall.length,t=f.today.length;DONE_COUNT=replied().length;var c=$('cnt');c.style.display='';c.className='pill '+(l?'p-red':'p-or');c.textContent=l?('متأخر '+l):(t+' متابعة النهارده');FOL_COUNT=l+t;drawNav()}
