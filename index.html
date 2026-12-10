@@ -281,7 +281,11 @@ function nextFor(result){
 }
 function resultLabel(v){for(var i=0;i<RESULTS.length;i++) if(RESULTS[i].v===v) return RESULTS[i].l; return v}
 // بيتسجل عندك فوراً، والحفظ في الشيت بيحصل في الخلفية
+var LAST={};
 function record(a){
+  var sig=a.code+'|'+a.action+'|'+(a.result||'')+'|'+(a.company||''), t=Date.now();
+  if(LAST[sig]&&t-LAST[sig]<5000) return;
+  LAST[sig]=t;
   addAtt([a.code,Date.now(),ME.name,a.action||'',a.company||'',a.result||'',a.next||0,!!a.toGroup,a.note||'']);
   updCount();
   run('log',a).catch(function(){toast('مااتحفظش! جربي تاني')});
