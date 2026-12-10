@@ -398,7 +398,7 @@ function pageBtn(o){
 }
 // على الموبايل: تنسخ الرسالة وتفتح Meta Business Suite وتقول للبنت تعمل إيه
 function copyText(t){
-  try{navigator.clipboard.writeText(t)}catch(e){}
+  try{navigator.clipboard.writeText(t).catch(function(){})}catch(e){}
   var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
 }
 function pageSheet(){
@@ -421,7 +421,7 @@ function pageSheet(){
 }
 function pageMsg(){
   var o=CUR, t=custMsg(o);
-  try{navigator.clipboard.writeText(t)}catch(e){}
+  try{navigator.clipboard.writeText(t).catch(function(){})}catch(e){}
   var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
   quick('رسالة على الصفحة','اتبعت ومستنية رد');
   toast('الرسالة اتنسخت. ابحثي عن العميلة '+o.name+' في رسايل الصفحة والصقيها');
