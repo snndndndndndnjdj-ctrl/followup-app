@@ -392,9 +392,32 @@ function askNo(){
 }
 function pageBtn(o){
   var pg=PAGES[o.page];
-  if(pg) return '<a class="btn b-ln" style="height:50px;font-size:14px" href="'+pageUrl(pg)+'" target="_blank" onclick="pageMsg()">'+esc(pg[0])+'</a>';
+  if(pg) return '<button type="button" class="btn b-ln" style="height:50px;font-size:14px" onclick="pageSheet()">'+esc(pg[0])+'</button>';
   var t=groupMsg(o,'العميلة مش بترد، محتاجين تكلموها '+(o.page==='تيك توك'?'على التيك توك':'على الصفحة')+' أو الواتساب. الرسالة:\n'+custMsg(o),'');
   return '<a class="btn b-ln" style="height:50px;font-size:14px" href="https://wa.me/?text='+encodeURIComponent(t)+'" target="_blank" onclick="quick(\'رسالة على الصفحة\',\'اتبعت ومستنية رد\')">جروب البنات</a>';
+}
+// على الموبايل: تنسخ الرسالة وتفتح Meta Business Suite وتقول للبنت تعمل إيه
+function copyText(t){
+  try{navigator.clipboard.writeText(t)}catch(e){}
+  var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
+}
+function pageSheet(){
+  var o=CUR, pg=PAGES[o.page], msg=custMsg(o);
+  copyText(msg);
+  quick('رسالة على الصفحة','اتبعت ومستنية رد');
+  closeAsk();
+  var d=document.createElement('div'); d.id='ask';
+  d.style.cssText='position:fixed;inset:0;background:rgba(20,23,31,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">'+
+    '<div style="font-size:18px;font-weight:800">ابعتيلها على صفحة '+esc(pg[0])+'</div>'+
+    '<div style="background:#E6F4F2;color:#0F766E;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px">✓ الرسالة اتنسخت</div>'+
+    '<div style="font-size:14px;line-height:1.9">1. افتحي <b>Meta Business Suite</b><br>2. اختاري صفحة <b>'+esc(pg[0])+'</b><br>3. من الرسايل ابحثي عن <b>'+esc(o.name)+'</b><br>4. الزقي الرسالة وابعتيها</div>'+
+    '<div class="grid2"><button class="btn b-ln" style="height:46px;font-size:14px" onclick="copyText(CUR.name);toast(\'الاسم اتنسخ\')">انسخي الاسم</button><button class="btn b-ln" style="height:46px;font-size:14px" onclick="copyText(custMsg(CUR));toast(\'الرسالة اتنسخت\')">انسخي الرسالة تاني</button></div>'+
+    '<a class="btn b-tl" style="height:52px" href="fb-pma://">افتحي Meta Business Suite</a>'+
+    '<a class="btn b-ln" style="height:40px;font-size:13px" href="'+pageUrl(pg)+'" target="_blank">من الكمبيوتر: افتحي بريد الصفحة</a>'+
+    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">قفل</button></div>';
+  d.addEventListener('click',function(e){if(e.target===d)closeAsk()});
+  document.body.appendChild(d);
 }
 function pageMsg(){
   var o=CUR, t=custMsg(o);
