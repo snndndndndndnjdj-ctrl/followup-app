@@ -117,14 +117,35 @@ function run(fn, a){
 }
 function phone(o){var p=String(o.phone||'').replace(/\D/g,'');if(p.charAt(0)!=='0')p='0'+p;return p}
 function intl(o){return '2'+phone(o)}
-function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURIComponent('أهلاً يا فندم، مندوب الشحن حاول يوصلك بأوردرك بقيمة '+o.amount+' جنيه ومقدرش يوصلك. ياريت تردي علينا بالميعاد المناسب ليكي عشان نبعتهولك.')}
+// رسالة العميلة حسب حالة الشركة
+var TEMPLATES={
+  'مبيردش':'أهلاً يا فندم 🌸 مندوب الشحن حاول يكلمك عشان يوصلك أوردرك بقيمة {amount} جنيه ومقدرش يوصلك. ياريت تردي علينا بالميعاد المناسب ليكي عشان نبعتهولك.',
+  'لاغي':'أهلاً يا فندم 🌸 المندوب بلغنا إن حضرتك لغيتي أوردرك بقيمة {amount} جنيه. ممكن نعرف السبب؟ لو فيه أي حاجة نقدر نساعدك فيها إحنا موجودين.',
+  'مؤجل':'أهلاً يا فندم 🌸 المندوب بلغنا إن حضرتك أجلتي استلام أوردرك بقيمة {amount} جنيه. ياريت تقوليلنا اليوم والوقت المناسب ليكي عشان نبعتهولك فيه.',
+  'رفض الاستلام':'أهلاً يا فندم 🌸 المندوب بلغنا إن حضرتك رفضتي استلام أوردرك بقيمة {amount} جنيه. لو فيه أي مشكلة قوليلنا نحلها، ولو حابة نبعته في ميعاد تاني قوليلنا.',
+  'عنوان غلط':'أهلاً يا فندم 🌸 المندوب مش لاقي العنوان عشان يوصلك أوردرك بقيمة {amount} جنيه. ياريت تبعتيلنا العنوان بالتفصيل وعلامة مميزة جنبه.',
+  'رقم غلط':'أهلاً يا فندم 🌸 المندوب مش عارف يوصلك على الرقم ده عشان أوردرك بقيمة {amount} جنيه. ياريت تبعتيلنا رقم تاني شغال نوصلك عليه.',
+  'مغلق':'أهلاً يا فندم 🌸 المندوب حاول يكلمك وموبايلك كان مقفول، عشان يوصلك أوردرك بقيمة {amount} جنيه. ياريت تردي علينا بالميعاد المناسب ليكي.',
+  'تهرب':'أهلاً يا فندم 🌸 المندوب حاول يوصلك أوردرك بقيمة {amount} جنيه ومعرفش يقابلك. ياريت تقوليلنا الميعاد والمكان المناسب ليكي عشان نبعتهولك.',
+  'خارج النطاق':'أهلاً يا فندم 🌸 العنوان طلع خارج نطاق التوصيل لأوردرك بقيمة {amount} جنيه. ممكن تبعتيلنا عنوان تاني قريب نوصلك عليه؟'
+};
+function custMsg(o){var p=pack(o);var t=TEMPLATES[p.company]||TEMPLATES['مبيردش'];return t.replace('{amount}',o.amount)}
+function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURIComponent(custMsg(o))}
+// صفحات الفيسبوك (الاسم في شيت soy ← الصفحة)
+var PAGES={
+  'Dr Marwa':['مروة 1','https://www.facebook.com/DMarwaAlSayed'],
+  'Dr Marwa2':['مروة 2','https://www.facebook.com/marwaelsaee'],
+  'محلات احمد العطار':['محلات أحمد العطار','https://www.facebook.com/profile.php?id=61584693382708'],
+  'عطاره احمد العطار':['عطارة أحمد العطار','https://www.facebook.com/profile.php?id=61585194909935'],
+  'بيت العطار':['بيت العطار','https://www.facebook.com/profile.php?id=61594983544791']
+};
 function pad(n){return (n<10?'0':'')+n}
 function fmt(ms){if(!ms)return '';var d=new Date(ms);return d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 
 /* ---------- البيانات ---------- */
 function setData(orders, atts){
   ORD={}; ORDL=[];
-  orders.forEach(function(r){var o={code:String(r[0]),name:r[1],phone:r[2],city:r[3],area:r[4],amount:r[5],courier:r[6],store:r[7],shipOn:r[8],tries:r[9],status:r[10],statusNote:r[11],group:r[12]};ORD[o.code]=o;ORDL.push(o)});
+  orders.forEach(function(r){var o={code:String(r[0]),name:r[1],phone:r[2],city:r[3],area:r[4],amount:r[5],courier:r[6],store:r[7],shipOn:r[8],tries:r[9],status:r[10],statusNote:r[11],group:r[12],address:r[13]||'',page:r[14]||''};ORD[o.code]=o;ORDL.push(o)});
   BY={}; atts.forEach(addAtt);
 }
 function addAtt(r){var a={code:String(r[0]),at:r[1],girl:r[2],action:r[3],company:r[4],result:r[5],next:r[6],toGroup:r[7],note:r[8]};(BY[a.code]=BY[a.code]||[]).push(a);BY[a.code].sort(function(x,y){return x.at-y.at})}
@@ -258,14 +279,15 @@ function drawOrder(o){
   $('res').innerHTML='<section class="card">'+
     '<div class="row"><div class="nm">'+esc(o.name)+'</div><div class="amt">'+esc(o.amount)+' ج</div></div>'+
     '<div class="meta">'+esc(o.city)+(o.area&&o.area!==o.city?' · '+esc(o.area):'')+' · '+esc(o.courier)+' · '+esc(phone(o))+'</div>'+
+    (o.address?'<div class="meta" style="font-size:13px">'+esc(o.address)+'</div>':'')+
     (o.statusNote?'<div class="meta" style="font-size:13px">الشركة: '+esc(o.status)+' · '+esc(o.statusNote)+'</div>':'')+
     (chips?'<div class="chips">'+chips+'</div>':'')+hist+'</section>'+
     '<div class="grid3">'+
       '<a class="btn b-ltl" style="height:50px;font-size:15px" href="tel:'+phone(o)+'" onclick="quick(\'اتصال\')">اتصال</a>'+
       '<a class="btn b-wa" style="height:50px;font-size:15px" href="'+waCustomer(o)+'" target="_blank" onclick="quick(\'واتساب للعميلة\',\'اتبعت ومستنية رد\')">واتساب</a>'+
-      '<a class="btn b-ln" style="height:50px;font-size:15px" href="https://business.facebook.com/latest/inbox/all" target="_blank" onclick="pageMsg()">الصفحة</a>'+
+      pageBtn(o)+
     '</div>'+
-    (o.store?'<div class="sub" style="margin-top:-4px">الصفحة/المتجر: '+esc(o.store)+'</div>':'')+
+    '<div class="sub" style="margin-top:-4px">'+(PAGES[o.page]?'الصفحة: '+esc(PAGES[o.page][0]):o.page==='تيك توك'?'الأوردر من التيك توك: الزرار بيبعته لجروب البنات':'الصفحة مش معروفة: الزرار بيبعته لجروب البنات')+'</div>'+
     '<div class="lbl">حالة الشركة <span class="sub">(لو بتسجلي مشكلة جديدة)</span></div>'+
     '<div class="grid3" id="comp">'+COMPANY.map(function(c){return '<button type="button" class="chip" onclick="pick(\'company\',this,\''+c+'\')">'+c+'</button>'}).join('')+'</div>'+
     '<div class="lbl">عملتي إيه؟</div>'+
@@ -303,7 +325,7 @@ function nextFor(result){
 }
 function groupMsg(o,rtext,note){
   return 'كود: '+o.code+'\nالاسم: '+o.name+'\nالموبايل: '+phone(o)+'\nالمحافظة: '+o.city+(o.area&&o.area!==o.city?' - '+o.area:'')+
-    '\nالمبلغ: '+o.amount+' ج'+(o.courier?'\nالمندوب: '+o.courier:'')+'\nالرد: '+rtext+(note?'\nملاحظة: '+note:'');
+    (o.address?'\nالعنوان: '+o.address:'')+'\nالمبلغ: '+o.amount+' ج\n\n\nالرد: '+rtext+(note?'\n'+note:'');
 }
 function resultLabel(v){for(var i=0;i<RESULTS.length;i++) if(RESULTS[i].v===v) return RESULTS[i].l; return v}
 // بيتسجل عندك فوراً، والحفظ في الشيت بيحصل في الخلفية
@@ -355,12 +377,18 @@ function askNo(){
   $('askBtns').outerHTML='<a class="btn b-wa" style="height:54px;font-size:17px" href="'+waCustomer(o)+'" target="_blank" onclick="quick(\'واتساب للعميلة\',\'اتبعت ومستنية رد\');closeAsk()">ابعتيلها واتساب دلوقتي</a>';
   if(TAB==='fol') drawFol(); else if(TAB==='reg') drawOrder(pack(o));
 }
+function pageBtn(o){
+  var pg=PAGES[o.page];
+  if(pg) return '<a class="btn b-ln" style="height:50px;font-size:14px" href="'+pg[1]+'" target="_blank" onclick="pageMsg()">'+esc(pg[0])+'</a>';
+  var t=groupMsg(o,'العميلة مش بترد، محتاجين تكلموها '+(o.page==='تيك توك'?'على التيك توك':'على الصفحة')+' أو الواتساب. الرسالة:\n'+custMsg(o),'');
+  return '<a class="btn b-ln" style="height:50px;font-size:14px" href="https://wa.me/?text='+encodeURIComponent(t)+'" target="_blank" onclick="quick(\'رسالة على الصفحة\',\'اتبعت ومستنية رد\')">جروب البنات</a>';
+}
 function pageMsg(){
-  var o=CUR, t='أهلاً يا فندم 🌸 مندوب الشحن حاول يوصلك بأوردرك ('+o.amount+' جنيه) ومقدرش يوصلك على رقم '+phone(o)+'. ياريت تبعتيلنا ميعاد مناسب أو رقم تاني نوصلك عليه.';
+  var o=CUR, t=custMsg(o);
   try{navigator.clipboard.writeText(t)}catch(e){}
   var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
   quick('رسالة على الصفحة','اتبعت ومستنية رد');
-  toast('الرسالة اتنسخت، الصقيها للعميلة في الصفحة');
+  toast('الرسالة اتنسخت. ابحثي عن العميلة '+o.name+' في رسايل الصفحة والصقيها');
 }
 function save(toGroup){
   var o=CUR; if(!o) return;
