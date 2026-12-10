@@ -132,13 +132,15 @@ var TEMPLATES={
 function custMsg(o){var p=pack(o);var t=TEMPLATES[p.company]||TEMPLATES['مبيردش'];return t.replace('{amount}',o.amount)}
 function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURIComponent(custMsg(o))}
 // صفحات الفيسبوك (الاسم في شيت soy ← الصفحة)
+// asset_id = رقم الصفحة في ميتا بيزنس، عشان البريد يفتح على الصفحة الصح
 var PAGES={
-  'Dr Marwa':['مروة 1','https://www.facebook.com/DMarwaAlSayed'],
-  'Dr Marwa2':['مروة 2','https://www.facebook.com/marwaelsaee'],
-  'محلات احمد العطار':['محلات أحمد العطار','https://www.facebook.com/profile.php?id=61584693382708'],
-  'عطاره احمد العطار':['عطارة أحمد العطار','https://www.facebook.com/profile.php?id=61585194909935'],
-  'بيت العطار':['بيت العطار','https://www.facebook.com/profile.php?id=61594983544791']
+  'Dr Marwa':['مروة 1','','https://www.facebook.com/DMarwaAlSayed'],
+  'Dr Marwa2':['مروة 2','','https://www.facebook.com/marwaelsaee'],
+  'محلات احمد العطار':['محلات أحمد العطار','61584693382708'],
+  'عطاره احمد العطار':['عطارة أحمد العطار','61585194909935'],
+  'بيت العطار':['بيت العطار','61594983544791']
 };
+function pageUrl(pg){return pg[1]?'https://business.facebook.com/latest/inbox/all?asset_id='+pg[1]:pg[2]}
 function pad(n){return (n<10?'0':'')+n}
 function fmt(ms){if(!ms)return '';var d=new Date(ms);return d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 
@@ -379,7 +381,7 @@ function askNo(){
 }
 function pageBtn(o){
   var pg=PAGES[o.page];
-  if(pg) return '<a class="btn b-ln" style="height:50px;font-size:14px" href="'+pg[1]+'" target="_blank" onclick="pageMsg()">'+esc(pg[0])+'</a>';
+  if(pg) return '<a class="btn b-ln" style="height:50px;font-size:14px" href="'+pageUrl(pg)+'" target="_blank" onclick="pageMsg()">'+esc(pg[0])+'</a>';
   var t=groupMsg(o,'العميلة مش بترد، محتاجين تكلموها '+(o.page==='تيك توك'?'على التيك توك':'على الصفحة')+' أو الواتساب. الرسالة:\n'+custMsg(o),'');
   return '<a class="btn b-ln" style="height:50px;font-size:14px" href="https://wa.me/?text='+encodeURIComponent(t)+'" target="_blank" onclick="quick(\'رسالة على الصفحة\',\'اتبعت ومستنية رد\')">جروب البنات</a>';
 }
