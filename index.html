@@ -401,23 +401,55 @@ function copyText(t){
   try{navigator.clipboard.writeText(t).catch(function(){})}catch(e){}
   var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
 }
-function pageSheet(){
-  var o=CUR, pg=PAGES[o.page], msg=custMsg(o);
-  copyText(msg);
-  quick('رسالة على الصفحة','اتبعت ومستنية رد');
+function copyRow(label,val,key){
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #E4E6EA;border-radius:12px;padding:10px 12px">'+
+    '<div style="min-width:0"><div class="sub">'+label+'</div><div style="font-weight:800;font-size:16px">'+esc(val)+'</div></div>'+
+    '<button class="btn b-ln" style="flex:none;width:44px;height:44px;border-radius:10px" aria-label="نسخ" onclick="copyText('+key+');toast(\'اتنسخ\')">'+
+    '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></div>';
+}
+function sheet(inner){
   closeAsk();
   var d=document.createElement('div'); d.id='ask';
   d.style.cssText='position:fixed;inset:0;background:rgba(20,23,31,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center';
-  d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">'+
-    '<div style="font-size:18px;font-weight:800">ابعتيلها على صفحة '+esc(pg[0])+'</div>'+
-    '<div style="background:#E6F4F2;color:#0F766E;border-radius:10px;padding:8px 10px;font-weight:700;font-size:14px">✓ الرسالة اتنسخت</div>'+
-    '<div style="font-size:14px;line-height:1.9">1. افتحي <b>Meta Business Suite</b><br>2. اختاري صفحة <b>'+esc(pg[0])+'</b><br>3. من الرسايل ابحثي عن <b>'+esc(o.name)+'</b><br>4. الزقي الرسالة وابعتيها</div>'+
-    '<div class="grid2"><button class="btn b-ln" style="height:46px;font-size:14px" onclick="copyText(CUR.name);toast(\'الاسم اتنسخ\')">انسخي الاسم</button><button class="btn b-ln" style="height:46px;font-size:14px" onclick="copyText(custMsg(CUR));toast(\'الرسالة اتنسخت\')">انسخي الرسالة تاني</button></div>'+
-    '<a class="btn b-tl" style="height:52px" href="fb-pma://">افتحي Meta Business Suite</a>'+
-    '<a class="btn b-ln" style="height:40px;font-size:13px" href="'+pageUrl(pg)+'" target="_blank">من الكمبيوتر: افتحي بريد الصفحة</a>'+
-    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">قفل</button></div>';
+  d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px">'+inner+'</div>';
   d.addEventListener('click',function(e){if(e.target===d)closeAsk()});
   document.body.appendChild(d);
+}
+function pageSheet(){
+  var o=CUR, pg=PAGES[o.page];
+  sheet('<div style="font-size:18px;font-weight:800">ابعتيلها على الصفحة</div>'+
+    copyRow('1. الصفحة',pg[0],'PAGES[CUR.page][0]')+
+    copyRow('2. اسم العميلة',o.name,'CUR.name')+
+    copyRow('3. رقم التليفون',phone(o),'phone(CUR)')+
+    '<button class="btn b-ln" style="height:40px;font-size:13px" onclick="copyText(custMsg(CUR));toast(\'الرسالة اتنسخت\')">انسخي الرسالة الجاهزة</button>'+
+    '<a class="btn b-tl" style="height:54px;font-size:17px" href="'+pageUrl(pg)+'" target="_blank" onclick="PENDING_PAGE={code:CUR.code,t:Date.now()};closeAsk()">افتحي بريد الصفحة</a>'+
+    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">قفل</button>');
+}
+// أول ما ترجع من بريد الصفحة: بعتيلها ولا ملقيتهاش؟
+var PENDING_PAGE=null;
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&PENDING_PAGE&&Date.now()-PENDING_PAGE.t>3000){var c=PENDING_PAGE.code;PENDING_PAGE=null;askPage(c)}
+});
+function askPage(code){
+  var o=ORD[code]; if(!o) return; CUR=o;
+  sheet('<div style="font-size:18px;font-weight:800">بعتيلها على الصفحة؟</div>'+
+    '<div class="sub">'+esc(o.code)+' · '+esc(o.name)+'</div>'+
+    '<div class="grid2"><button class="btn b-tl" style="height:54px" onclick="pageDone(true)">بعتلها</button>'+
+    '<button class="btn" style="height:54px;background:#FDECEC;color:#B42318" onclick="pageDone(false)">ملقيتهاش</button></div>'+
+    '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">بعدين</button>');
+}
+function pageDone(sent){
+  var o=CUR;
+  if(sent){
+    record({code:o.code,action:'رسالة على الصفحة',result:'اتبعت ومستنية رد',next:Date.now()+3600000});
+    closeAsk(); toast('اتسجل: اتبعتلها على الصفحة');
+  } else {
+    record({code:o.code,action:'رسالة على الصفحة',note:'ملقيتهاش على الصفحة'});
+    sheet('<div style="font-size:18px;font-weight:800">ملقيتهاش على الصفحة</div><div class="sub">ابعتيلها واتساب على رقمها بدل كده</div>'+
+      '<a class="btn b-wa" style="height:54px;font-size:17px" href="'+waCustomer(o)+'" target="_blank" onclick="quick(\'واتساب للعميلة\',\'اتبعت ومستنية رد\');closeAsk()">ابعتيلها واتساب</a>'+
+      '<button class="btn b-ln" style="height:40px;font-size:14px" onclick="closeAsk()">قفل</button>');
+  }
+  if(TAB==='reg') drawOrder(pack(o)); else if(TAB==='fol') drawFol();
 }
 function pageMsg(){
   var o=CUR, t=custMsg(o);
