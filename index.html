@@ -133,11 +133,11 @@ function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURICompone
 // صفحات الفيسبوك (الاسم في شيت soy ← الصفحة)
 // asset_id = رقم الصفحة في ميتا بيزنس، عشان البريد يفتح على الصفحة الصح
 var PAGES={
-  'Dr Marwa':['مروة 1','','https://www.facebook.com/DMarwaAlSayed'],
-  'Dr Marwa2':['مروة 2','','https://www.facebook.com/marwaelsaee'],
-  'محلات احمد العطار':['محلات أحمد العطار','61584693382708'],
-  'عطاره احمد العطار':['عطارة أحمد العطار','61585194909935'],
-  'بيت العطار':['بيت العطار','61594983544791']
+  'Dr Marwa':['مروة 1','164039920125688','https://www.facebook.com/DMarwaAlSayed'],
+  'Dr Marwa2':['مروة 2','289059997626603','https://www.facebook.com/marwaelsaee'],
+  'محلات احمد العطار':['محلات أحمد العطار','','https://www.facebook.com/profile.php?id=61584693382708'],
+  'عطاره احمد العطار':['عطارة أحمد العطار','','https://www.facebook.com/profile.php?id=61585194909935'],
+  'بيت العطار':['بيت العطار','1291273360743450']
 };
 function pageUrl(pg){return pg[1]?'https://business.facebook.com/latest/inbox/all?asset_id='+pg[1]:pg[2]}
 function pad(n){return (n<10?'0':'')+n}
