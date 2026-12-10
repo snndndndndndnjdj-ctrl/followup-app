@@ -132,14 +132,19 @@ function custMsg(o){var p=pack(o);var t=TEMPLATES[p.company]||TEMPLATES['مبي�
 function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURIComponent(custMsg(o))}
 // صفحات الفيسبوك (الاسم في شيت soy ← الصفحة)
 // asset_id = رقم الصفحة في ميتا بيزنس، عشان البريد يفتح على الصفحة الصح
-var PAGES={
-  'Dr Marwa':['مروة 1','164039920125688','https://www.facebook.com/DMarwaAlSayed'],
-  'Dr Marwa2':['مروة 2','289059997626603','https://www.facebook.com/marwaelsaee'],
-  'محلات احمد العطار':['محلات أحمد العطار','','https://www.facebook.com/profile.php?id=61584693382708'],
-  'عطاره احمد العطار':['عطارة أحمد العطار','','https://www.facebook.com/profile.php?id=61585194909935'],
-  'بيت العطار':['بيت العطار','1291273360743450']
+var PAGES={ // [الاسم، رقم الصفحة، لينك احتياطي، رقم البيزنس]
+  'Dr Marwa':['مروة 1','164039920125688','https://www.facebook.com/DMarwaAlSayed','693593379052248'],
+  'Dr Marwa2':['مروة 2','289059997626603','https://www.facebook.com/marwaelsaee','226639513463810'],
+  'محلات احمد العطار':['محلات أحمد العطار','873539475845830','','1561226718595947'],
+  'عطاره احمد العطار':['عطارة أحمد العطار','842254415648892','','1515373086923463'],
+  'بيت العطار':['بيت العطار','1291273360743450','','']
 };
-function pageUrl(pg){return pg[1]?'https://business.facebook.com/latest/inbox/all?asset_id='+pg[1]:pg[2]}
+function pageUrl(pg){
+  if(!pg[1]) return pg[2];
+  var u='https://business.facebook.com/latest/inbox/all/?asset_id='+pg[1]+'&page_id='+pg[1];
+  if(pg[3]) u+='&business_id='+pg[3]+'&global_scope_id='+pg[3];
+  return u;
+}
 function pad(n){return (n<10?'0':'')+n}
 function fmt(ms){if(!ms)return '';var d=new Date(ms);return d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
 
