@@ -97,7 +97,8 @@ var KEY = (function(){
 var DATA = null, STARTED = false;
 var ME = null, TAB = 'reg', CUR = null, SEL = {company:'', result:'', day:'', date:''}, FOL = null;
 var ORD = {}, ORDL = [], BY = {};
-var CLOSED = ['رد وهيستلم','لغى'];
+var CLOSED = ['رد وهيستلم','أجّل لميعاد','لغى','عنوان أو رقم جديد']; // اترد عليه = مسؤولية شركة الشحن
+var CONTACT = ['اتصال','واتساب للعميلة','رسالة على الصفحة'];
 var COMPANY = ['مبيردش','لاغي','مؤجل','رفض الاستلام','عنوان غلط','رقم غلط','مغلق','تهرب','خارج النطاق','أخرى'];
 var RESULTS = [
   {v:'رد وهيستلم', l:'رد · هيستلم'}, {v:'أجّل لميعاد', l:'أجّل لميعاد'},
@@ -129,27 +130,46 @@ function setData(orders, atts){
 function addAtt(r){var a={code:String(r[0]),at:r[1],girl:r[2],action:r[3],company:r[4],result:r[5],next:r[6],toGroup:r[7],note:r[8]};(BY[a.code]=BY[a.code]||[]).push(a);BY[a.code].sort(function(x,y){return x.at-y.at})}
 function state(code){
   var l=BY[code]; if(!l||!l.length) return null;
-  var s={company:'',result:'',next:0,calls:0};
-  l.forEach(function(a){if(a.company)s.company=a.company;if(a.result)s.result=a.result;if(a.next)s.next=a.next;if(a.action==='اتصال')s.calls++});
-  s.open=CLOSED.indexOf(s.result)===-1; return s;
+  var s={company:'',result:'',next:0,calls:0,replyAt:0,sent:false,probAt:0,probBy:'',contacted:false};
+  l.forEach(function(a){
+    if(a.company)s.company=a.company;
+    if(a.result){s.result=a.result; if(CLOSED.indexOf(a.result)>-1){s.replyAt=a.at;s.sent=!!a.toGroup}}
+    if(a.toGroup&&s.replyAt&&a.at>=s.replyAt) s.sent=true;
+    if(a.next)s.next=a.next;
+    if(a.action==='اتصال')s.calls++;
+    if(CONTACT.indexOf(a.action)>-1) s.contacted=true;
+    if(a.action==='تسجيل مشكلة'){s.probAt=a.at;s.probBy=a.girl;s.contacted=false}
+  });
+  s.open=CLOSED.indexOf(s.result)===-1;
+  s.noCall=s.open&&s.probAt&&!s.contacted&&(Date.now()-s.probAt>=3600000);
+  return s;
 }
 function pack(o){
   var s=state(o.code)||{}, l=BY[o.code]||[];
   var p={}; for(var k in o) p[k]=o[k];
-  p.company=s.company||''; p.result=s.result||''; p.calls=s.calls||0; p.next=s.next||0; p.nextTxt=fmt(s.next); p.open=!!s.open;
+  p.company=s.company||''; p.result=s.result||''; p.calls=s.calls||0; p.next=s.next||0; p.nextTxt=fmt(s.next); p.open=!!s.open; p.replyAt=s.replyAt||0; p.sent=!!s.sent; p.noCall=!!s.noCall; p.probAt=s.probAt||0; p.probBy=s.probBy||'';
   p.history=l.slice(-6).reverse().map(function(a){return {at:fmt(a.at),girl:a.girl,action:a.action,company:a.company,result:a.result,note:a.note}});
   return p;
 }
 function followups(){
   var now=Date.now(), e=new Date(); e.setHours(23,59,59,999); var end=e.getTime();
-  var late=[],today=[];
+  var late=[],today=[],nocall=[];
   Object.keys(BY).forEach(function(code){
-    var o=ORD[code]; if(!o) return; var s=state(code); if(!s||!s.open||!s.next) return;
+    var o=ORD[code]; if(!o) return; var s=state(code); if(!s||!s.open) return;
     var p=pack(o);
+    if(s.noCall){p.age='بقالها '+dur(now-s.probAt);nocall.push(p);return}
+    if(!s.next) return;
     if(s.next<=now){p.age=ago(now-s.next);late.push(p)} else if(s.next<=end) today.push(p);
   });
-  late.sort(function(a,b){return a.next-b.next}); today.sort(function(a,b){return a.next-b.next});
-  return {late:late,today:today};
+  late.sort(function(a,b){return a.next-b.next}); today.sort(function(a,b){return a.next-b.next}); nocall.sort(function(a,b){return a.probAt-b.probAt});
+  return {late:late,today:today,nocall:nocall};
+}
+function dur(ms){var m=Math.floor(ms/60000),h=Math.floor(m/60);if(h>=24)return Math.floor(h/24)+' يوم';return h?(h+' ساعة'+(m%60?' و'+(m%60)+' د':'')):(m+' دقيقة')}
+// اللي اترد عليهم: بيفضلوا هنا لحد ما يختفوا من الترحيل الجديد
+function replied(){
+  var out=[];
+  Object.keys(BY).forEach(function(code){var o=ORD[code]; if(!o) return; var s=state(code); if(s&&!s.open&&s.replyAt) out.push(pack(o))});
+  out.sort(function(a,b){return b.replyAt-a.replyAt}); return out;
 }
 function ago(ms){var h=Math.floor(ms/3600000);if(h>=24)return 'بقاله '+Math.floor(h/24)+' يوم';if(h>=1)return 'متأخر '+h+' ساعة';return 'متأخر '+Math.max(1,Math.floor(ms/60000))+' دقيقة'}
 
@@ -172,15 +192,16 @@ function start(d){
 }
 function apply(d){
   DATA=d; setData(d.orders,d.atts); updCount();
-  if(TAB==='fol')drawFol(); if(TAB==='rep')drawRep();
+  if(TAB==='fol')drawFol(); if(TAB==='rep')drawRep(); if(TAB==='done')drawDone();
 }
 function refreshAll(){run('getData').then(function(d){save_(d);apply(d)})}
 var FOL_COUNT=0;
-function updCount(){var f=followups(),l=f.late.length,t=f.today.length,c=$('cnt');c.style.display='';c.className='pill '+(l?'p-red':'p-or');c.textContent=l?('متأخر '+l):(t+' متابعة النهارده');FOL_COUNT=l+t;drawNav()}
+var DONE_COUNT=0;
+function updCount(){var f=followups(),l=f.late.length+f.nocall.length,t=f.today.length;DONE_COUNT=replied().length;var c=$('cnt');c.style.display='';c.className='pill '+(l?'p-red':'p-or');c.textContent=l?('متأخر '+l):(t+' متابعة النهارده');FOL_COUNT=l+t;drawNav()}
 
 function drawNav(){
   if(!ME) return;
-  var items=[['reg','تسجيل','<path d="M12 5v14M5 12h14"/>'],['fol','متابعاتي ('+FOL_COUNT+')','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']];
+  var items=[['reg','تسجيل','<path d="M12 5v14M5 12h14"/>'],['fol','متابعاتي ('+FOL_COUNT+')','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'],['done','اترد عليهم ('+DONE_COUNT+')','<path d="M20 6 9 17l-5-5"/>']];
   if(ME.isOwner) items.push(['rep','التقرير','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']);
   var n=$('nav'); n.style.gridTemplateColumns='repeat('+items.length+',minmax(0,1fr))';
   n.innerHTML=items.map(function(i){return '<a class="'+(TAB===i[0]?'on':'')+'" onclick="show(\''+i[0]+'\')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'+i[2]+'</svg>'+i[1]+'</a>'}).join('');
@@ -190,6 +211,7 @@ function show(t){
   if(t==='reg'){ $('title').textContent='متابعة الحالات'; drawReg(); }
   if(t==='fol'){ $('title').textContent='متابعاتي النهارده'; drawFol(); }
   if(t==='rep'){ $('title').textContent='التقرير'; drawRep(); }
+  if(t==='done'){ $('title').textContent='اترد عليهم'; drawDone(); }
 }
 
 /* ---------- تسجيل ---------- */
@@ -202,7 +224,7 @@ function drawReg(){
 function find(q){
   q=q.trim(); if(!q) return [];
   if(ORD[q]) return [ORD[q]];
-  var qd=q.replace(/\D/g,'').replace(/^0/,''), res=[];
+  var qd=q.replace(/\D/g,''); if(qd.length>=12&&qd.indexOf('20')===0) qd=qd.slice(2); qd=qd.replace(/^0/,''); var res=[];
   for(var i=0;i<ORDL.length&&res.length<20;i++){var o=ORDL[i];
     if((qd.length>=6&&String(o.phone).replace(/\D/g,'').indexOf(qd)>-1)||(qd&&qd.length<6&&o.code.indexOf(q)>-1)||(!qd&&String(o.name).indexOf(q)>-1)) res.push(o)}
   return res;
@@ -279,6 +301,10 @@ function nextFor(result){
   }
   return 0;
 }
+function groupMsg(o,rtext,note){
+  return 'كود: '+o.code+'\nالاسم: '+o.name+'\nالموبايل: '+phone(o)+'\nالمحافظة: '+o.city+(o.area&&o.area!==o.city?' - '+o.area:'')+
+    '\nالمبلغ: '+o.amount+' ج'+(o.courier?'\nالمندوب: '+o.courier:'')+'\nالرد: '+rtext+(note?'\nملاحظة: '+note:'');
+}
 function resultLabel(v){for(var i=0;i<RESULTS.length;i++) if(RESULTS[i].v===v) return RESULTS[i].l; return v}
 // بيتسجل عندك فوراً، والحفظ في الشيت بيحصل في الخلفية
 var LAST={};
@@ -296,7 +322,38 @@ function quick(action,result){
   var a={code:CUR.code,action:action};
   if(result){a.result=result;a.next=nextFor(result)}
   record(a); toast('اتسجل: '+action);
+  if(action==='اتصال') PENDING={code:CUR.code,t:Date.now()};
   if(TAB==='reg') setTimeout(function(){drawOrder(pack(CUR))},300);
+}
+/* ---------- بعد المكالمة: ردت ولا لأ؟ ---------- */
+var PENDING=null;
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&PENDING&&Date.now()-PENDING.t>3000){var c=PENDING.code;PENDING=null;askCall(c)}
+});
+function askCall(code){
+  var o=ORD[code]; if(!o) return; CUR=o; var p=pack(o);
+  closeAsk();
+  var d=document.createElement('div'); d.id='ask';
+  d.style.cssText='position:fixed;inset:0;background:rgba(20,23,31,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center';
+  d.innerHTML='<div style="background:#fff;width:100%;max-width:520px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))">'+
+    '<div style="font-size:18px;font-weight:800">ردت على المكالمة؟</div>'+
+    '<div class="sub" style="margin-bottom:12px">'+esc(o.code)+' · '+esc(o.name)+' · محاولة '+(p.calls||1)+'</div>'+
+    '<div id="askBtns" class="grid2"><button class="btn b-tl" style="height:54px" onclick="askYes()">ردت</button><button class="btn" style="height:54px;background:#FDECEC;color:#B42318" onclick="askNo()">مردتش</button></div>'+
+    '<button class="btn b-ln" style="width:100%;height:40px;margin-top:10px;font-size:14px" onclick="closeAsk()">بعدين</button></div>';
+  d.addEventListener('click',function(e){if(e.target===d)closeAsk()});
+  document.body.appendChild(d);
+}
+function closeAsk(){var d=$('ask'); if(d) d.remove()}
+function askYes(){
+  closeAsk(); openOrder(CUR);
+  setTimeout(function(){var r=$('resl'); if(r) r.scrollIntoView({behavior:'smooth',block:'center'})},200);
+  toast('اختاري ردت قالت إيه');
+}
+function askNo(){
+  var o=CUR;
+  record({code:o.code,action:'نتيجة اتصال',result:'مبيردش',next:Date.now()+3600000});
+  $('askBtns').outerHTML='<a class="btn b-wa" style="height:54px;font-size:17px" href="'+waCustomer(o)+'" target="_blank" onclick="quick(\'واتساب للعميلة\',\'اتبعت ومستنية رد\');closeAsk()">ابعتيلها واتساب دلوقتي</a>';
+  if(TAB==='fol') drawFol(); else if(TAB==='reg') drawOrder(pack(o));
 }
 function pageMsg(){
   var o=CUR, t='أهلاً يا فندم 🌸 مندوب الشحن حاول يوصلك بأوردرك ('+o.amount+' جنيه) ومقدرش يوصلك على رقم '+phone(o)+'. ياريت تبعتيلنا ميعاد مناسب أو رقم تاني نوصلك عليه.';
@@ -314,8 +371,7 @@ function save(toGroup){
   a.next = SEL.result ? nextFor(SEL.result) : Date.now();
   if(toGroup){
     var when = a.next && (SEL.result==='رد وهيستلم'||SEL.result==='أجّل لميعاد') ? ' يوم '+new Date(a.next).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'numeric'}) : '';
-    var msg='كود: '+o.code+'\n'+o.name+' - '+phone(o)+'\nالرد: '+(SEL.result?resultLabel(SEL.result):SEL.company)+when+(note?'\n'+note:'');
-    window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+    window.open('https://wa.me/?text='+encodeURIComponent(groupMsg(o,(SEL.result?resultLabel(SEL.result):SEL.company)+when,note)),'_blank');
   }
   record(a); toast('اتحفظ ✓');
   SEL={company:'',result:'',day:'',date:''}; drawOrder(pack(o));
@@ -324,13 +380,19 @@ function save(toGroup){
 /* ---------- متابعاتي ---------- */
 function drawFol(){
   var f=FOL=followups();
-  var h='<div class="row"><div class="chips"><span class="p-red" style="font-size:13px;padding:4px 12px">متأخر '+f.late.length+'</span><span class="p-or" style="font-size:13px;padding:4px 12px">النهارده '+f.today.length+'</span></div><button class="btn b-ln" style="height:34px;padding:0 12px;font-size:13px;border-radius:10px" onclick="toast(\'بيحدّث…\');refreshAll()">تحديث</button></div>';
-  if(!f.late.length&&!f.today.length) h+='<div class="empty">مفيش متابعات دلوقتي 👌</div>';
+  var h='<div class="row"><div class="chips">'+(f.nocall.length?'<span style="font-size:13px;padding:4px 12px;background:#7A1A12;color:#fff">محدش كلمها '+f.nocall.length+'</span>':'')+'<span class="p-red" style="font-size:13px;padding:4px 12px">متأخر '+f.late.length+'</span><span class="p-or" style="font-size:13px;padding:4px 12px">النهارده '+f.today.length+'</span></div><button class="btn b-ln" style="height:34px;padding:0 12px;font-size:13px;border-radius:10px" onclick="toast(\'بيحدّث…\');refreshAll()">تحديث</button></div>';
+  if(!f.late.length&&!f.today.length&&!f.nocall.length) h+='<div class="empty">مفيش متابعات دلوقتي 👌</div>';
+  if(f.nocall.length){
+    h+='<div class="sec" style="color:#7A1A12">⚠ محدش كلمها · عدى ساعة على تسجيل المشكلة</div>';
+    h+=f.nocall.map(function(o,i){return '<div class="fcard" style="background:#FDECEC;border:1px solid #B42318;border-right:5px solid #7A1A12"><div class="t"><span>'+esc(o.code)+' · '+esc(o.name)+'</span><span style="color:#B42318;font-size:13px">'+esc(o.age)+'</span></div>'+
+      '<div class="i">'+esc(issue(o))+' · '+o.calls+' اتصالات</div>'+
+      '<div class="acts"><a class="btn b-dk" href="tel:'+phone(o)+'" onclick="logCall(\'nocall\','+i+')">اتصلي دلوقتي</a><button class="btn b-ln" onclick="openOrder(FOL.nocall['+i+'])">فتح</button></div></div>'}).join('');
+  }
   if(f.late.length){
     h+='<div class="sec" style="color:#B42318">متأخر · عدى ميعاده</div>';
     h+=f.late.map(function(o,i){return '<div class="fcard late"><div class="t"><span>'+esc(o.code)+' · '+esc(o.name)+'</span><span style="color:#B42318;font-size:13px">'+esc(o.age)+'</span></div>'+
       '<div class="i">'+esc(issue(o))+'</div>'+
-      '<div class="acts"><a class="btn b-ltl" href="tel:'+phone(o)+'" onclick="logCall('+i+')">اتصال</a><button class="btn b-dk" onclick="openOrder(FOL.late['+i+'])">سجّلي الرد</button></div></div>'}).join('');
+      '<div class="acts"><a class="btn b-ltl" href="tel:'+phone(o)+'" onclick="logCall(\'late\','+i+')">اتصال</a><button class="btn b-dk" onclick="openOrder(FOL.late['+i+'])">سجّلي الرد</button></div></div>'}).join('');
   }
   if(f.today.length){
     h+='<div class="sec" style="color:#9A3412">النهارده</div>';
@@ -348,15 +410,38 @@ function issue(o){
   if(o.history[0]&&o.history[0].note) p.push(o.history[0].note);
   return p.join(' · ')||'محتاجة متابعة';
 }
-function logCall(i){var o=FOL.late[i];CUR=ORD[o.code];record({code:o.code,action:'اتصال'});toast('اتسجل اتصال')}
+function logCall(list,i){var o=FOL[list][i];CUR=ORD[o.code];record({code:o.code,action:'اتصال'});PENDING={code:o.code,t:Date.now()};toast('اتسجل اتصال')}
+
+/* ---------- اترد عليهم ---------- */
+var DONE=[];
+function drawDone(){
+  var l=DONE=replied(), cnt={};
+  l.forEach(function(o){cnt[o.result]=(cnt[o.result]||0)+1});
+  var col={'رد وهيستلم':['#0F766E','p-tl','هيستلم'],'أجّل لميعاد':['#9A3412','p-or','أجّل'],'لغى':['#3D4350','p-gr','لغى'],'عنوان أو رقم جديد':['#1D4ED8','p-gr','رقم/عنوان جديد']};
+  var h='<div class="chips">'+Object.keys(col).filter(function(k){return cnt[k]}).map(function(k){return '<span class="'+col[k][1]+'" style="font-size:13px;padding:4px 12px">'+col[k][2]+' '+cnt[k]+'</span>'}).join('')+'</div>';
+  if(!l.length) h+='<div class="empty">لسه مفيش حد اترد عليه</div>';
+  h+=l.map(function(o,i){var c=col[o.result]||['#3D4350','p-gr',o.result];
+    var when=(o.result==='رد وهيستلم'||o.result==='أجّل لميعاد')&&o.next?' '+new Date(o.next).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'numeric'}):'';
+    return '<div class="fcard" style="border-right:4px solid '+c[0]+'"><div class="t"><span>'+esc(o.code)+' · '+esc(o.name)+'</span><span style="color:'+c[0]+';font-size:13px">'+esc(c[2]+when)+'</span></div>'+
+      '<div class="i" style="color:#5B6170">'+(ME.isOwner?esc(o.group)+' · ':'')+esc(o.city)+' · '+esc(o.amount)+' ج · '+(o.sent?'اتبعت للجروب ✓':'<b style="color:#B42318">لسه ما اتبعتش للجروب</b>')+'</div>'+
+      '<div class="acts">'+(o.sent?'':'<button class="btn b-dk" onclick="sendDone('+i+')">ابعتي للجروب</button>')+'<button class="btn b-ln" onclick="openOrder(DONE['+i+'])">فتح</button></div></div>'}).join('');
+  $('main').innerHTML=h;
+}
+function sendDone(i){
+  var o=DONE[i], when=(o.result==='رد وهيستلم'||o.result==='أجّل لميعاد')&&o.next?' يوم '+new Date(o.next).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'numeric'}):'';
+  var note=(o.history[0]&&o.history[0].note)||'';
+  window.open('https://wa.me/?text='+encodeURIComponent(groupMsg(o,resultLabel(o.result)+when,note)),'_blank');
+  record({code:o.code,action:'رد في الجروب',toGroup:true}); drawDone();
+}
 
 /* ---------- التقرير ---------- */
 function drawRep(){
   var gg=DATA.girlGroup, groups={}, now=Date.now(), t0=new Date(); t0.setHours(0,0,0,0); t0=t0.getTime();
-  Object.keys(gg).forEach(function(g){var gr=gg[g];groups[gr]=groups[gr]||{group:gr,girls:{},open:0,late:0,problemsToday:0};groups[gr].girls[g]={calls:0,whats:0,results:0,toGroup:0}});
+  Object.keys(gg).forEach(function(g){var gr=gg[g];groups[gr]=groups[gr]||{group:gr,girls:{},open:0,late:0,problemsToday:0};groups[gr].girls[g]={calls:0,whats:0,results:0,toGroup:0,nocall:0}});
   Object.keys(BY).forEach(function(code){
     var o=ORD[code]; if(!o) return; var G=groups[o.group]; var s=state(code);
-    if(G&&s&&s.open){G.open++; if(s.next&&s.next<=now) G.late++}
+    if(G&&s&&s.open){G.open++; if(s.noCall||(s.next&&s.next<=now)) G.late++}
+    if(s&&s.noCall&&gg[s.probBy]&&groups[gg[s.probBy]]) groups[gg[s.probBy]].girls[s.probBy].nocall++;
     BY[code].forEach(function(a){
       if(a.at<t0) return; var GG=groups[gg[a.girl]]; if(!GG) return;
       if(a.action==='تسجيل مشكلة') GG.problemsToday++;
@@ -371,8 +456,8 @@ function drawRep(){
     Object.keys(groups).map(function(k){var g=groups[k];
     return '<section class="card"><div class="row"><div class="nm" style="font-size:16px">'+esc(g.group)+'</div><div class="chips"><span class="p-red">متأخر '+g.late+'</span><span class="p-gr">مفتوح '+g.open+'</span></div></div>'+
       '<div class="sub">مشاكل اتسجلت النهارده: '+g.problemsToday+'</div>'+
-      '<table class="rep"><tr><th>البنت</th><th>اتصالات</th><th>واتساب/صفحة</th><th>ردود</th><th>للجروب</th></tr>'+
-      Object.keys(g.girls).map(function(n){var x=g.girls[n];return '<tr><td style="font-weight:700">'+esc(n)+'</td><td>'+x.calls+'</td><td>'+x.whats+'</td><td>'+x.results+'</td><td>'+x.toGroup+'</td></tr>'}).join('')+
+      '<table class="rep"><tr><th>البنت</th><th>اتصالات</th><th>واتساب/صفحة</th><th>ردود</th><th>للجروب</th><th style="color:#B42318">محدش كلمها</th></tr>'+
+      Object.keys(g.girls).map(function(n){var x=g.girls[n];return '<tr><td style="font-weight:700">'+esc(n)+'</td><td>'+x.calls+'</td><td>'+x.whats+'</td><td>'+x.results+'</td><td>'+x.toGroup+'</td><td style="color:#B42318;font-weight:700">'+x.nocall+'</td></tr>'}).join('')+
       '</table></section>'}).join('');
 }
 

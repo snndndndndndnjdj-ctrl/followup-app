@@ -1,5 +1,5 @@
 // يخلي واجهة التطبيق تفتح فوراً حتى من غير نت؛ البيانات نفسها بتيجي من الشيت
-var V = 'fu-v3';
+var V = 'fu-v4';
 var FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(FILES); })); self.skipWaiting(); });
 self.addEventListener('activate', function (e) {
