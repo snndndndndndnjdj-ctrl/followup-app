@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>متابعة الحالات</title>
+<meta name="theme-color" content="#FFFFFF">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="متابعة الحالات">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#F4F5F7;font-family:Cairo,sans-serif;color:#14171F}
+button,input,textarea{font-family:inherit}
+.app{max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
+header{background:#fff;padding:calc(14px + env(safe-area-inset-top)) 18px 12px;border-bottom:1px solid #E4E6EA;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.h1{font-size:20px;font-weight:800}
+.sub{font-size:13px;color:#5B6170}
+.pill{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.p-red{background:#FDECEC;color:#B42318}.p-or{background:#FFF1E7;color:#9A3412}.p-gr{background:#EEF0F3;color:#3D4350}.p-tl{background:#E6F4F2;color:#0F766E}
+main{flex:1;padding:14px 14px 150px;display:flex;flex-direction:column;gap:12px}
+.search{display:flex;gap:8px}
+.search input{flex:1;min-width:0;height:52px;border:2px solid #0F766E;border-radius:12px;padding:0 14px;font-size:19px;font-weight:700;background:#fff;color:#14171F;outline:none}
+.btn{border:0;border-radius:12px;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.b-tl{background:#0F766E;color:#fff}.b-dk{background:#14171F;color:#fff}.b-ln{background:#fff;color:#14171F;border:1px solid #D5D8DE}
+.b-ltl{background:#E6F4F2;color:#0F766E}.b-wa{background:#E7F6EC;color:#15803D}
+.card{background:#fff;border-radius:14px;padding:14px 16px;border:1px solid #E4E6EA;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.nm{font-size:17px;font-weight:800}
+.amt{font-size:17px;font-weight:800;color:#0F766E;white-space:nowrap}
+.meta{font-size:14px;color:#5B6170}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips span{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+.hist{border-top:1px dashed #E4E6EA;padding-top:8px;display:flex;flex-direction:column;gap:4px;font-size:13px;color:#3D4350}
+.lbl{font-size:15px;font-weight:700;margin-top:2px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opt{height:52px;border-radius:12px;font-size:15px;font-weight:700;background:#fff;color:#14171F;border:1px solid #D5D8DE;cursor:pointer;padding:0 6px}
+.opt.on{background:#0F766E;color:#fff;border:2px solid #0F766E}
+.chip{height:40px;border-radius:10px;font-size:14px;font-weight:700;background:#fff;color:#14171F;border:1px solid #D5D8DE;cursor:pointer;padding:0 8px}
+.chip.on{background:#FDECEC;color:#B42318;border:2px solid #B42318}
+.dates{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #E4E6EA;border-radius:12px;padding:10px 12px;flex-wrap:wrap}
+.dates span.d{padding:6px 12px;border-radius:8px;background:#EEF0F3;cursor:pointer;font-weight:600}
+.dates span.d.on{background:#E6F4F2;color:#0F766E;font-weight:800}
+.dates input{border:1px solid #D5D8DE;border-radius:8px;padding:5px 8px;font-size:14px}
+textarea{border:1px solid #D5D8DE;border-radius:12px;padding:10px 12px;font-size:15px;background:#fff;resize:none;width:100%}
+.bar{position:fixed;bottom:calc(64px + env(safe-area-inset-bottom));left:0;right:0;padding:10px 14px;background:#F4F5F7;z-index:6}
+.bar .in{max-width:492px;margin:0 auto;display:flex;gap:8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #E4E6EA;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;z-index:7}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;text-decoration:none;color:#5B6170;font-size:13px;font-weight:600;cursor:pointer}
+nav a.on{color:#0F766E;font-weight:800}
+.sec{font-size:14px;font-weight:800;margin-top:4px}
+.fcard{background:#fff;border:1px solid #E4E6EA;border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.fcard.late{border:1px solid #F3C7C3;border-right:4px solid #B42318}
+.fcard .t{display:flex;justify-content:space-between;font-weight:800;font-size:15px;gap:8px}
+.fcard .i{font-size:13px;color:#3D4350}
+.fcard .acts{display:flex;gap:8px}
+.fcard .acts .btn{flex:1;height:44px;font-size:14px;border-radius:10px}
+.empty{text-align:center;color:#5B6170;padding:30px 10px;font-size:15px}
+.toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#14171F;color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;z-index:20;display:none;max-width:90%}
+.loading{text-align:center;color:#5B6170;padding:20px}
+table.rep{width:100%;border-collapse:collapse;font-size:13px}
+table.rep th,table.rep td{padding:6px 4px;text-align:center;border-bottom:1px solid #EEF0F3}
+table.rep th{color:#5B6170;font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><div class="h1" id="title">متابعة الحالات</div><div class="sub" id="who">…</div></div>
+    <div class="pill p-or" id="cnt" style="display:none"></div>
+  </header>
+  <main id="main"></main>
+</div>
+<div class="bar" id="bar" style="display:none"><div class="in">
+  <button class="btn b-dk" style="flex:1;height:56px;font-size:17px;font-weight:800;border-radius:14px" onclick="save(true)">حفظ وابعتي الرد للجروب</button>
+  <button class="btn b-ln" style="width:84px;height:56px;border-radius:14px" onclick="save(false)">حفظ بس</button>
+</div></div>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbxn4dBhp1FAcy3F0GFNXhteC3PF9HbsuNEGC2MKCwszjgkrpe3LIA7bHhOCVSmp6oc/exec';
+var KEY = (function(){
+  var k = new URLSearchParams(location.search).get('k');
+  try { if (k) localStorage.setItem('fu_key', k); else k = localStorage.getItem('fu_key'); } catch (e) {}
+  if (k && location.search) history.replaceState(null, '', location.pathname);
+  return k || '';
+})();
+var DATA = null, STARTED = false;
+var ME = null, TAB = 'reg', CUR = null, SEL = {company:'', result:'', day:'', date:''}, FOL = null;
+var ORD = {}, ORDL = [], BY = {};
+var CLOSED = ['رد وهيستلم','لغى'];
+var COMPANY = ['مبيردش','لاغي','مؤجل','رفض الاستلام','عنوان غلط','رقم غلط','مغلق','تهرب','خارج النطاق','أخرى'];
+var RESULTS = [
+  {v:'رد وهيستلم', l:'رد · هيستلم'}, {v:'أجّل لميعاد', l:'أجّل لميعاد'},
+  {v:'مبيردش', l:'مبيردش'}, {v:'اتبعت ومستنية رد', l:'بعتله واستنى رد'},
+  {v:'لغى', l:'لغى الأوردر'}, {v:'عنوان أو رقم جديد', l:'رقم/عنوان جديد'}];
+
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(t){var e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(function(){e.style.display='none'},2500)}
+function run(fn, a){
+  var p = fn==='log'
+    ? fetch(API, {method:'POST', body: JSON.stringify({k:KEY, a:a})})
+    : fetch(API+'?api=1&k='+encodeURIComponent(KEY));
+  return p.then(function(r){return r.json()}).then(function(j){ if(!j.ok) throw new Error(j.error); return j.data; })
+    .catch(function(e){ toast(e && e.message && e.message.indexOf('fetch')<0 ? e.message : 'مفيش نت، جربي تاني'); throw e; });
+}
+function phone(o){var p=String(o.phone||'').replace(/\D/g,'');if(p.charAt(0)!=='0')p='0'+p;return p}
+function intl(o){return '2'+phone(o)}
+function waCustomer(o){return 'https://wa.me/'+intl(o)+'?text='+encodeURIComponent('أهلاً يا فندم، مندوب الشحن حاول يوصلك بأوردرك بقيمة '+o.amount+' جنيه ومقدرش يوصلك. ياريت تردي علينا بالميعاد المناسب ليكي عشان نبعتهولك.')}
+function pad(n){return (n<10?'0':'')+n}
+function fmt(ms){if(!ms)return '';var d=new Date(ms);return d.getDate()+'/'+(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes())}
+
+/* ---------- البيانات ---------- */
+function setData(orders, atts){
+  ORD={}; ORDL=[];
+  orders.forEach(function(r){var o={code:String(r[0]),name:r[1],phone:r[2],city:r[3],area:r[4],amount:r[5],courier:r[6],store:r[7],shipOn:r[8],tries:r[9],status:r[10],statusNote:r[11],group:r[12]};ORD[o.code]=o;ORDL.push(o)});
+  BY={}; atts.forEach(addAtt);
+}
+function addAtt(r){var a={code:String(r[0]),at:r[1],girl:r[2],action:r[3],company:r[4],result:r[5],next:r[6],toGroup:r[7],note:r[8]};(BY[a.code]=BY[a.code]||[]).push(a);BY[a.code].sort(function(x,y){return x.at-y.at})}
+function state(code){
+  var l=BY[code]; if(!l||!l.length) return null;
+  var s={company:'',result:'',next:0,calls:0};
+  l.forEach(function(a){if(a.company)s.company=a.company;if(a.result)s.result=a.result;if(a.next)s.next=a.next;if(a.action==='اتصال')s.calls++});
+  s.open=CLOSED.indexOf(s.result)===-1; return s;
+}
+function pack(o){
+  var s=state(o.code)||{}, l=BY[o.code]||[];
+  var p={}; for(var k in o) p[k]=o[k];
+  p.company=s.company||''; p.result=s.result||''; p.calls=s.calls||0; p.next=s.next||0; p.nextTxt=fmt(s.next); p.open=!!s.open;
+  p.history=l.slice(-6).reverse().map(function(a){return {at:fmt(a.at),girl:a.girl,action:a.action,company:a.company,result:a.result,note:a.note}});
+  return p;
+}
+function followups(){
+  var now=Date.now(), e=new Date(); e.setHours(23,59,59,999); var end=e.getTime();
+  var late=[],today=[];
+  Object.keys(BY).forEach(function(code){
+    var o=ORD[code]; if(!o) return; var s=state(code); if(!s||!s.open||!s.next) return;
+    var p=pack(o);
+    if(s.next<=now){p.age=ago(now-s.next);late.push(p)} else if(s.next<=end) today.push(p);
+  });
+  late.sort(function(a,b){return a.next-b.next}); today.sort(function(a,b){return a.next-b.next});
+  return {late:late,today:today};
+}
+function ago(ms){var h=Math.floor(ms/3600000);if(h>=24)return 'بقاله '+Math.floor(h/24)+' يوم';if(h>=1)return 'متأخر '+h+' ساعة';return 'متأخر '+Math.max(1,Math.floor(ms/60000))+' دقيقة'}
+
+/* ---------- البداية ---------- */
+function init(){
+  if(!KEY){$('main').innerHTML='<div class="empty">افتحي اللينك اللي اتبعتلك مرة واحدة الأول</div>';return}
+  var c=null; try{c=JSON.parse(localStorage.getItem('fu_'+KEY)||'null')}catch(e){}
+  if(c&&c.user) start(c); else $('main').innerHTML='<div class="loading">بيحمّل…</div>';
+  run('getData').then(function(d){
+    save_(d);
+    if(!STARTED) start(d); else apply(d);
+  }).catch(function(e){ if(!STARTED) $('main').innerHTML='<div class="empty">'+esc(e.message||'اللينك مش شغال')+'</div>' });
+}
+function save_(d){try{localStorage.setItem('fu_'+KEY,JSON.stringify(d))}catch(e){}}
+function start(d){
+  STARTED=true; DATA=d; ME=d.user; setData(d.orders, d.atts);
+  $('who').textContent = ME.name + (ME.isOwner ? ' · المدير' : ' · ' + ME.group);
+  updCount(); show('reg');
+  setInterval(refreshAll, 120000);
+}
+function apply(d){
+  DATA=d; setData(d.orders,d.atts); updCount();
+  if(TAB==='fol')drawFol(); if(TAB==='rep')drawRep();
+}
+function refreshAll(){run('getData').then(function(d){save_(d);apply(d)})}
+var FOL_COUNT=0;
+function updCount(){var f=followups(),l=f.late.length,t=f.today.length,c=$('cnt');c.style.display='';c.className='pill '+(l?'p-red':'p-or');c.textContent=l?('متأخر '+l):(t+' متابعة النهارده');FOL_COUNT=l+t;drawNav()}
+
+function drawNav(){
+  if(!ME) return;
+  var items=[['reg','تسجيل','<path d="M12 5v14M5 12h14"/>'],['fol','متابعاتي ('+FOL_COUNT+')','<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>']];
+  if(ME.isOwner) items.push(['rep','التقرير','<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>']);
+  var n=$('nav'); n.style.gridTemplateColumns='repeat('+items.length+',minmax(0,1fr))';
+  n.innerHTML=items.map(function(i){return '<a class="'+(TAB===i[0]?'on':'')+'" onclick="show(\''+i[0]+'\')"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">'+i[2]+'</svg>'+i[1]+'</a>'}).join('');
+}
+function show(t){
+  TAB=t; drawNav(); window.scrollTo(0,0); $('bar').style.display='none';
+  if(t==='reg'){ $('title').textContent='متابعة الحالات'; drawReg(); }
+  if(t==='fol'){ $('title').textContent='متابعاتي النهارده'; drawFol(); }
+  if(t==='rep'){ $('title').textContent='التقرير'; drawRep(); }
+}
+
+/* ---------- تسجيل ---------- */
+function drawReg(){
+  $('main').innerHTML='<form class="search" onsubmit="doSearch(event)"><label for="q" class="sr">كود أو اسم أو رقم</label>'+
+    '<input id="q" inputmode="search" placeholder="الكود أو الاسم أو الرقم" value="'+esc(CUR?CUR.code:'')+'" autocomplete="off" oninput="liveSearch()">'+
+    '<button class="btn b-tl" style="width:88px;height:52px">بحث</button></form><div id="res"></div>';
+  if(CUR) drawOrder(pack(ORD[CUR.code]||CUR));
+}
+function find(q){
+  q=q.trim(); if(!q) return [];
+  if(ORD[q]) return [ORD[q]];
+  var qd=q.replace(/\D/g,'').replace(/^0/,''), res=[];
+  for(var i=0;i<ORDL.length&&res.length<20;i++){var o=ORDL[i];
+    if((qd.length>=6&&String(o.phone).replace(/\D/g,'').indexOf(qd)>-1)||(qd&&qd.length<6&&o.code.indexOf(q)>-1)||(!qd&&String(o.name).indexOf(q)>-1)) res.push(o)}
+  return res;
+}
+function liveSearch(){var q=$('q').value.trim(); if(q.length<3){return} renderResults(find(q),false)}
+function doSearch(e){if(e)e.preventDefault();renderResults(find($('q').value),true)}
+function renderResults(list,open){
+  $('bar').style.display='none';
+  if(!list.length){$('res').innerHTML='<div class="empty">مفيش أوردر بالبيانات دي</div>';return}
+  if(list.length===1&&(open||ORD[$('q').value.trim()])){openOrder(list[0]);return}
+  window._list=list;
+  $('res').innerHTML='<div style="display:flex;flex-direction:column;gap:8px">'+list.map(function(o,i){
+    return '<div class="fcard" onclick="openOrder(window._list['+i+'])" style="cursor:pointer"><div class="t"><span>'+esc(o.code)+' · '+esc(o.name)+'</span><span style="color:#0F766E">'+esc(o.amount)+' ج</span></div><div class="i">'+esc(o.city)+' · '+esc(phone(o))+'</div></div>'}).join('')+'</div>';
+}
+function openOrder(o){
+  CUR=ORD[o.code]||o; SEL={company:'',result:'',day:'',date:''};
+  if(TAB!=='reg'){TAB='reg';drawNav();$('title').textContent='متابعة الحالات';drawReg();return}
+  if($('q')) $('q').value=CUR.code;
+  drawOrder(pack(CUR)); window.scrollTo(0,0);
+}
+function drawOrder(o){
+  var chips='';
+  if(o.shipOn && o.shipOn.indexOf('الراسل')>-1) chips+='<span class="p-red">شحن ع الراسل</span>';
+  if(o.tries>1) chips+='<span class="p-gr">طلعت '+esc(o.tries)+' مرات</span>';
+  if(o.company) chips+='<span class="p-or">'+esc(o.company)+'</span>';
+  if(o.calls) chips+='<span class="p-tl">اتصلت '+o.calls+'</span>';
+  if(o.nextTxt && o.open) chips+='<span class="p-gr">المتابعة: '+esc(o.nextTxt)+'</span>';
+  var hist=o.history.length?'<div class="hist">'+o.history.map(function(x){
+      var t=[x.action,x.company,x.result].filter(Boolean).join(' ← ');
+      return '<div><b>'+esc(x.at)+'</b> · '+esc(x.girl)+': '+esc(t)+(x.note?' · '+esc(x.note):'')+'</div>'}).join('')+'</div>':'';
+  $('res').innerHTML='<section class="card">'+
+    '<div class="row"><div class="nm">'+esc(o.name)+'</div><div class="amt">'+esc(o.amount)+' ج</div></div>'+
+    '<div class="meta">'+esc(o.city)+(o.area&&o.area!==o.city?' · '+esc(o.area):'')+' · '+esc(o.courier)+' · '+esc(phone(o))+'</div>'+
+    (o.statusNote?'<div class="meta" style="font-size:13px">الشركة: '+esc(o.status)+' · '+esc(o.statusNote)+'</div>':'')+
+    (chips?'<div class="chips">'+chips+'</div>':'')+hist+'</section>'+
+    '<div class="grid3">'+
+      '<a class="btn b-ltl" style="height:50px;font-size:15px" href="tel:'+phone(o)+'" onclick="quick(\'اتصال\')">اتصال</a>'+
+      '<a class="btn b-wa" style="height:50px;font-size:15px" href="'+waCustomer(o)+'" target="_blank" onclick="quick(\'واتساب للعميلة\',\'اتبعت ومستنية رد\')">واتساب</a>'+
+      '<a class="btn b-ln" style="height:50px;font-size:15px" href="https://business.facebook.com/latest/inbox/all" target="_blank" onclick="pageMsg()">الصفحة</a>'+
+    '</div>'+
+    (o.store?'<div class="sub" style="margin-top:-4px">الصفحة/المتجر: '+esc(o.store)+'</div>':'')+
+    '<div class="lbl">حالة الشركة <span class="sub">(لو بتسجلي مشكلة جديدة)</span></div>'+
+    '<div class="grid3" id="comp">'+COMPANY.map(function(c){return '<button type="button" class="chip" onclick="pick(\'company\',this,\''+c+'\')">'+c+'</button>'}).join('')+'</div>'+
+    '<div class="lbl">عملتي إيه؟</div>'+
+    '<div class="grid2" id="resl">'+RESULTS.map(function(r){return '<button type="button" class="opt" onclick="pick(\'result\',this,\''+r.v+'\')">'+r.l+'</button>'}).join('')+'</div>'+
+    '<div id="dates"></div>'+
+    '<label for="note" class="sub">ملاحظة (اختياري)</label>'+
+    '<textarea id="note" rows="2" style="margin-top:-8px" placeholder="عايزة تستلم بعد الساعة 5"></textarea>';
+  $('bar').style.display='';
+}
+function pick(k,el,v){
+  var box=el.parentNode, on=SEL[k]===v;
+  [].forEach.call(box.children,function(b){b.classList.remove('on')});
+  SEL[k]=on?'':v; if(!on) el.classList.add('on');
+  if(k==='result') drawDates();
+}
+function drawDates(){
+  var d=$('dates');
+  if(SEL.result!=='رد وهيستلم' && SEL.result!=='أجّل لميعاد'){d.innerHTML='';SEL.day='';return}
+  if(!SEL.day) SEL.day='1';
+  d.innerHTML='<div class="dates"><span style="font-size:14px;font-weight:600">يستلم يوم:</span>'+
+    [['1','بكره'],['2','بعد بكره']].map(function(x){return '<span class="d'+(SEL.day===x[0]?' on':'')+'" onclick="SEL.day=\''+x[0]+'\';drawDates()">'+x[1]+'</span>'}).join('')+
+    '<input type="date" id="dt" value="'+esc(SEL.date)+'" onchange="SEL.date=this.value;SEL.day=this.value?\'x\':\'1\';drawDates()"></div>';
+}
+function nextFor(result){
+  var now=Date.now(), h=3600000;
+  if(result==='مبيردش'||result==='اتبعت ومستنية رد') return now+h;
+  if(result==='عنوان أو رقم جديد') return now+2*h;
+  if(result==='رد وهيستلم'||result==='أجّل لميعاد'){
+    var d;
+    if(SEL.day==='x'&&SEL.date){d=new Date(SEL.date+'T11:00:00')}
+    else {d=new Date();d.setDate(d.getDate()+(+SEL.day||1));d.setHours(11,0,0,0)}
+    return d.getTime();
+  }
+  return 0;
+}
+function resultLabel(v){for(var i=0;i<RESULTS.length;i++) if(RESULTS[i].v===v) return RESULTS[i].l; return v}
+// بيتسجل عندك فوراً، والحفظ في الشيت بيحصل في الخلفية
+function record(a){
+  addAtt([a.code,Date.now(),ME.name,a.action||'',a.company||'',a.result||'',a.next||0,!!a.toGroup,a.note||'']);
+  updCount();
+  run('log',a).catch(function(){toast('مااتحفظش! جربي تاني')});
+}
+function quick(action,result){
+  if(!CUR) return;
+  var a={code:CUR.code,action:action};
+  if(result){a.result=result;a.next=nextFor(result)}
+  record(a); toast('اتسجل: '+action);
+  if(TAB==='reg') setTimeout(function(){drawOrder(pack(CUR))},300);
+}
+function pageMsg(){
+  var o=CUR, t='أهلاً يا فندم 🌸 مندوب الشحن حاول يوصلك بأوردرك ('+o.amount+' جنيه) ومقدرش يوصلك على رقم '+phone(o)+'. ياريت تبعتيلنا ميعاد مناسب أو رقم تاني نوصلك عليه.';
+  try{navigator.clipboard.writeText(t)}catch(e){}
+  var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){};ta.remove();
+  quick('رسالة على الصفحة','اتبعت ومستنية رد');
+  toast('الرسالة اتنسخت، الصقيها للعميلة في الصفحة');
+}
+function save(toGroup){
+  var o=CUR; if(!o) return;
+  if(!SEL.company && !SEL.result){toast('اختاري حالة الشركة أو عملتي إيه');return}
+  var note=$('note').value.trim();
+  var a={code:o.code,company:SEL.company,result:SEL.result,note:note,toGroup:!!toGroup};
+  a.action = SEL.result ? (toGroup?'رد في الجروب':'تسجيل نتيجة') : 'تسجيل مشكلة';
+  a.next = SEL.result ? nextFor(SEL.result) : Date.now();
+  if(toGroup){
+    var when = a.next && (SEL.result==='رد وهيستلم'||SEL.result==='أجّل لميعاد') ? ' يوم '+new Date(a.next).toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'numeric'}) : '';
+    var msg='كود: '+o.code+'\n'+o.name+' - '+phone(o)+'\nالرد: '+(SEL.result?resultLabel(SEL.result):SEL.company)+when+(note?'\n'+note:'');
+    window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+  }
+  record(a); toast('اتحفظ ✓');
+  SEL={company:'',result:'',day:'',date:''}; drawOrder(pack(o));
+}
+
+/* ---------- متابعاتي ---------- */
+function drawFol(){
+  var f=FOL=followups();
+  var h='<div class="row"><div class="chips"><span class="p-red" style="font-size:13px;padding:4px 12px">متأخر '+f.late.length+'</span><span class="p-or" style="font-size:13px;padding:4px 12px">النهارده '+f.today.length+'</span></div><button class="btn b-ln" style="height:34px;padding:0 12px;font-size:13px;border-radius:10px" onclick="toast(\'بيحدّث…\');refreshAll()">تحديث</button></div>';
+  if(!f.late.length&&!f.today.length) h+='<div class="empty">مفيش متابعات دلوقتي 👌</div>';
+  if(f.late.length){
+    h+='<div class="sec" style="color:#B42318">متأخر · عدى ميعاده</div>';
+    h+=f.late.map(function(o,i){return '<div class="fcard late"><div class="t"><span>'+esc(o.code)+' · '+esc(o.name)+'</span><span style="color:#B42318;font-size:13px">'+esc(o.age)+'</span></div>'+
+      '<div class="i">'+esc(issue(o))+'</div>'+
+      '<div class="acts"><a class="btn b-ltl" href="tel:'+phone(o)+'" onclick="logCall('+i+')">اتصال</a><button class="btn b-dk" onclick="openOrder(FOL.late['+i+'])">سجّلي الرد</button></div></div>'}).join('');
+  }
+  if(f.today.length){
+    h+='<div class="sec" style="color:#9A3412">النهارده</div>';
+    h+=f.today.map(function(o,i){return '<div class="fcard" style="flex-direction:row;justify-content:space-between;align-items:center"><div style="min-width:0"><div style="font-weight:800;font-size:15px">'+esc(o.code)+' · '+esc(o.name)+'</div><div class="i" style="color:#5B6170">'+esc(issue(o))+' · '+esc(o.nextTxt)+'</div></div>'+
+      '<button class="btn b-ln" style="flex:none;height:44px;padding:0 16px;font-size:14px;border-radius:10px" onclick="openOrder(FOL.today['+i+'])">فتح</button></div>'}).join('');
+  }
+  $('main').innerHTML=h;
+}
+function issue(o){
+  var p=[];
+  if(ME&&ME.isOwner) p.push(o.group);
+  if(o.company) p.push(o.company);
+  if(o.result) p.push(o.result);
+  if(o.calls) p.push('اتصلت '+o.calls);
+  if(o.history[0]&&o.history[0].note) p.push(o.history[0].note);
+  return p.join(' · ')||'محتاجة متابعة';
+}
+function logCall(i){var o=FOL.late[i];CUR=ORD[o.code];record({code:o.code,action:'اتصال'});toast('اتسجل اتصال')}
+
+/* ---------- التقرير ---------- */
+function drawRep(){
+  var gg=DATA.girlGroup, groups={}, now=Date.now(), t0=new Date(); t0.setHours(0,0,0,0); t0=t0.getTime();
+  Object.keys(gg).forEach(function(g){var gr=gg[g];groups[gr]=groups[gr]||{group:gr,girls:{},open:0,late:0,problemsToday:0};groups[gr].girls[g]={calls:0,whats:0,results:0,toGroup:0}});
+  Object.keys(BY).forEach(function(code){
+    var o=ORD[code]; if(!o) return; var G=groups[o.group]; var s=state(code);
+    if(G&&s&&s.open){G.open++; if(s.next&&s.next<=now) G.late++}
+    BY[code].forEach(function(a){
+      if(a.at<t0) return; var GG=groups[gg[a.girl]]; if(!GG) return;
+      if(a.action==='تسجيل مشكلة') GG.problemsToday++;
+      var x=GG.girls[a.girl];
+      if(a.action==='اتصال') x.calls++;
+      if(a.action==='واتساب للعميلة'||a.action==='رسالة على الصفحة') x.whats++;
+      if(a.result) x.results++;
+      if(a.toGroup) x.toGroup++;
+    });
+  });
+  $('main').innerHTML='<div class="row"><span class="sub">النهارده</span><button class="btn b-ln" style="height:34px;padding:0 12px;font-size:13px;border-radius:10px" onclick="toast(\'بيحدّث…\');refreshAll()">تحديث</button></div>'+
+    Object.keys(groups).map(function(k){var g=groups[k];
+    return '<section class="card"><div class="row"><div class="nm" style="font-size:16px">'+esc(g.group)+'</div><div class="chips"><span class="p-red">متأخر '+g.late+'</span><span class="p-gr">مفتوح '+g.open+'</span></div></div>'+
+      '<div class="sub">مشاكل اتسجلت النهارده: '+g.problemsToday+'</div>'+
+      '<table class="rep"><tr><th>البنت</th><th>اتصالات</th><th>واتساب/صفحة</th><th>ردود</th><th>للجروب</th></tr>'+
+      Object.keys(g.girls).map(function(n){var x=g.girls[n];return '<tr><td style="font-weight:700">'+esc(n)+'</td><td>'+x.calls+'</td><td>'+x.whats+'</td><td>'+x.results+'</td><td>'+x.toGroup+'</td></tr>'}).join('')+
+      '</table></section>'}).join('');
+}
+
+init();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
